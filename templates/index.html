@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5G Network Booster AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://getbootstrap.com/docs/5.3/assets/css/docs.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center mb-4">5G Network Booster AI Predictor</h1>
+        <p class="text-center text-muted">Enter your 5G network parameters to get AI-predicted signal boost recommendations.</p>
+        
+        <form id="predictForm" method="POST" action="/" class="row g-3 needs-validation" novalidate>
+            <div class="col-md-6">
+                <label for="distance_km" class="form-label">Distance to Nearest Tower (km)</label>
+                <input type="number" class="form-control" id="distance_km" name="distance_km" min="0.1" max="10" step="0.1" required>
+                <div class="invalid-feedback">Please provide a valid distance (0.1-10 km).</div>
+            </div>
+            <div class="col-md-6">
+                <label for="frequency_ghz" class="form-label">Frequency Band (GHz)</label>
+                <select class="form-select" id="frequency_ghz" name="frequency_ghz" required>
+                    <option value="">Choose...</option>
+                    <option value="2.5">2.5 GHz (Sub-6)</option>
+                    <option value="3.5" selected>3.5 GHz (Sub-6)</option>
+                    <option value="28">28 GHz (mmWave)</option>
+                </select>
+                <div class="invalid-feedback">Please select a frequency band.</div>
+            </div>
+            <div class="col-md-6">
+                <label for="density_users" class="form-label">User Density (per sq km)</label>
+                <input type="number" class="form-control" id="density_users" name="density_users" min="10" max="200" step="1" required>
+                <div class="invalid-feedback">Please provide a valid density (10-200 users).</div>
+            </div>
+            <div class="col-md-6">
+                <label for="current_rssi" class="form-label">Current RSSI (dBm)</label>
+                <input type="number" class="form-control" id="current_rssi" name="current_rssi" min="-100" max="-50" step="0.1" required>
+                <div class="invalid-feedback">Please provide a valid RSSI (-100 to -50 dBm).</div>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary w-100" type="submit">Predict Boost</button>
+            </div>
+        </form>
+
+        {% if prediction %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Prediction Results</h5>
+                    </div>
+                    <div class="card-body">
+                        <h4 class="text-success">Predicted Boost: {{ prediction.predicted_boost_dbm|round(2) }} dBm</h4>
+                        <h5 class="text-primary">Recommended Algorithm: {{ prediction.recommended_algorithm }}</h5>
+                        <p class="lead">{{ prediction.explanation }}</p>
+                        <hr>
+                        <h6>Input Parameters:</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Distance:</strong> {{ prediction.input_features.distance_km }} km</li>
+                            <li><strong>Frequency:</strong> {{ prediction.input_features.frequency_ghz }} GHz</li>
+                            <li><strong>Density:</strong> {{ prediction.input_features.density_users }} users/sq km</li>
+                            <li><strong>RSSI:</strong> {{ prediction.input_features.current_rssi }} dBm</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="mt-5">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Getting Predicted Boost Values in Real-Life 5G Using RandomForestRegressor</h5>
+                </div>
+                <div class="card-body">
+                    <p>In real-life 5G networks, you input parameters like distance to tower, frequency, user density, and RSSI. The <strong>RandomForestRegressor</strong> algorithm uses these to predict the boost value by learning from 5G data patterns.</p>
+                    <h6>Example: How Parameters Lead to Predicted Value</h6>
+                    <p>Suppose you input: Distance = 1 km, Frequency = 3.5 GHz, Density = 50 users/sq km, RSSI = -80 dBm.</p>
+                    <ul>
+                        <li><strong>Step 1 - Input to Trees:</strong> These parameters go into 100+ decision trees. Each tree asks questions like "Is distance > 0.5 km?" to split data based on 5G effects (e.g., higher distance increases path loss, needing more boost).</li>
+                        <li><strong>Step 2 - 5G-Specific Calculations:</strong> Trees factor in real 5G rules: 3.5 GHz (Sub-6) has moderate attenuation, but 50 users cause interference, and -80 dBm RSSI shows weak signal. Trees predict boosts from training examples where similar setups gained 10-15 dBm with boosters.</li>
+                        <li><strong>Step 3 - Averaging for Output:</strong> Each tree gives a value (e.g., Tree 1: +12 dBm, Tree 2: +14 dBm). The algorithm averages them to +13.5 dBm, giving a stable prediction for real 5G use.</li>
+                        <li><strong>Real-Life Application:</strong> This +13.5 dBm means installing a booster could improve your signal from -80 to -66.5 dBm, enhancing speed and coverage in urban 5G areas.</li>
+                    </ul>
+                    <h6>Which Algorithms for Real 5G Predictions?</h6>
+                    <ul>
+                        <li><strong>RandomForest for 5G:</strong> Best for mixed 5G data; handles non-linearity (e.g., frequency vs. distance interactions) and gives feature importance (e.g., RSSI most critical).</li>
+                        <li><strong>Alternatives:</strong> Use Linear Regression for simple cases; Gradient Boosting (XGBoost) for faster real-time 5G monitoring; Neural Networks for large-scale 5G datasets from multiple cities.</li>
+                        <li><strong>How to Choose:</strong> Test algorithms on your 5G data—pick the one with lowest error (MSE) on real measurements. For this tool, RandomForest was selected as it accurately predicts boosts from field-like data.</li>
+                        <li><strong>In Practice:</strong> Gather live 5G params from devices, run through the model, and use the output to deploy boosters or adjust base stations.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-3 text-center">
+            <p class="text-muted">Powered by AI (RandomForestRegressor) trained on synthetic 5G data.</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Bootstrap form validation
+        (function () {
+            'use strict'
+            var forms = document.querySelectorAll('.needs-validation')
+            Array.prototype.slice.call(forms).forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+        })()
+    </script>
+</body>
+</html>
